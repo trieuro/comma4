@@ -10,6 +10,33 @@ import android.view.accessibility.AccessibilityNodeInfo
 
 class HotspotAccessibilityService : AccessibilityService() {
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var retryCount = 0
+    private val maxRetries = 10
+    private val retryDelayMs = 300L
+
+    private val retryRunnable = Runnable {
+        if (!pendingToggle) return@Runnable
+        val root = rootInActiveWindow ?: run {
+            scheduleRetry()
+            return@Runnable
+        }
+        tryToggleHotspot(root)
+    }
+
+    private fun scheduleRetry() {
+        if (!pendingToggle) return
+        retryCount++
+        if (retryCount <= maxRetries) {
+            Log.d(TAG, "Switch not found, retrying ($retryCount/$maxRetries)")
+            handler.postDelayed(retryRunnable, retryDelayMs)
+        } else {
+            Log.d(TAG, "Max retries reached, giving up")
+            pendingToggle = false
+            retryCount = 0
+        }
+    }
+
     override fun onServiceConnected() {
         val info = AccessibilityServiceInfo().apply {
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
@@ -47,12 +74,10 @@ class HotspotAccessibilityService : AccessibilityService() {
             if (isChecked != shouldEnable) {
                 Log.d(TAG, "Samsung switchbar found (checked=$isChecked), clicking container to ${if (shouldEnable) "enable" else "disable"}")
                 switchBarContainer.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                pendingToggle = false
-                notifyResult(shouldEnable, toggled = true)
+                onToggleSuccess(shouldEnable, toggled = true)
             } else {
                 Log.d(TAG, "Hotspot already ${if (isChecked) "on" else "off"}")
-                pendingToggle = false
-                notifyResult(shouldEnable, toggled = false)
+                onToggleSuccess(shouldEnable, toggled = false)
             }
             return
         }
@@ -80,14 +105,22 @@ class HotspotAccessibilityService : AccessibilityService() {
                         parent = parent.parent
                     }
                 }
-                pendingToggle = false
-                notifyResult(shouldEnable, toggled = true)
+                onToggleSuccess(shouldEnable, toggled = true)
             } else {
-                pendingToggle = false
-                notifyResult(shouldEnable, toggled = false)
+                onToggleSuccess(shouldEnable, toggled = false)
             }
             return
         }
+
+        // Switch not found yet — settings page may still be loading, schedule retry
+        scheduleRetry()
+    }
+
+    private fun onToggleSuccess(enabled: Boolean, toggled: Boolean) {
+        pendingToggle = false
+        retryCount = 0
+        handler.removeCallbacks(retryRunnable)
+        notifyResult(enabled, toggled)
     }
 
     private fun notifyResult(enabled: Boolean, toggled: Boolean) {
@@ -133,9 +166,12 @@ class HotspotAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {
         Log.d(TAG, "Accessibility service interrupted")
         pendingToggle = false
+        retryCount = 0
+        handler.removeCallbacks(retryRunnable)
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(retryRunnable)
         instance = null
         super.onDestroy()
     }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Comma 4 Companion</string>
+    <string name="notification_channel_bt">Bluetooth Monitor</string>
+    <string name="notification_bt_monitoring">Monitoring for car Bluetooth connection</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_terminal">Terminal</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_settings">Settings</string>
+    <string name="accessibility_service_description">Allows Comma 4 Companion to automatically toggle your phone\'s Wi-Fi hotspot so your comma device can connect without manual steps.</string>
+</resources>

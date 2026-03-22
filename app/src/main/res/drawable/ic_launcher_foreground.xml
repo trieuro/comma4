@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Comma shape -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30 C42,30 32,40 32,52 C32,64 42,74 54,74 C58,74 62,73 65,71 L60,65 C58,66 56,67 54,67 C46,67 39,60 39,52 C39,44 46,37 54,37 C62,37 69,44 69,52 L76,52 C76,40 66,30 54,30 Z" />
+</vector>
